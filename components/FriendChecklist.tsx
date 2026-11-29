@@ -1,16 +1,27 @@
 'use client';
 
-import { CheckCircle2, Circle, Flame, ListChecks } from 'lucide-react';
+import { BellRing, Check, CheckCircle2, Circle, Flame, ListChecks, Loader2 } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import type { FriendProfile, SharedTask } from '@/lib/social/types';
+import { Button } from '@/components/ui/button';
 
 interface FriendChecklistProps {
   friend: FriendProfile;
   tasks: SharedTask[];
   loading: boolean;
+  nudgingTaskId: string | null;
+  recentlyNudgedTaskId: string | null;
+  onNudgeTask: (task: SharedTask) => Promise<void>;
 }
 
-export function FriendChecklist({ friend, tasks, loading }: FriendChecklistProps) {
+export function FriendChecklist({
+  friend,
+  tasks,
+  loading,
+  nudgingTaskId,
+  recentlyNudgedTaskId,
+  onNudgeTask,
+}: FriendChecklistProps) {
   if (loading) {
     return (
       <div className="surface-card flex min-h-[360px] items-center justify-center rounded-2xl text-sm text-slate-500">
@@ -103,6 +114,29 @@ export function FriendChecklist({ friend, tasks, loading }: FriendChecklistProps
                         <Flame className="h-3 w-3 fill-orange-400 text-orange-400" />
                         {task.daily_streak}
                       </span>
+                    )}
+                    {!completed && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => onNudgeTask(task)}
+                        disabled={nudgingTaskId === task.task_id}
+                        aria-label={`Remind ${friend.display_name} about ${task.title}`}
+                        title={
+                          recentlyNudgedTaskId === task.task_id
+                            ? 'Reminder sent'
+                            : `Remind ${friend.display_name}`
+                        }
+                        className="h-8 w-8 flex-shrink-0 rounded-lg p-0 text-slate-500 hover:bg-indigo-500/10 hover:text-indigo-300 disabled:opacity-60"
+                      >
+                        {nudgingTaskId === task.task_id ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : recentlyNudgedTaskId === task.task_id ? (
+                          <Check className="h-4 w-4 text-emerald-400" />
+                        ) : (
+                          <BellRing className="h-4 w-4" />
+                        )}
+                      </Button>
                     )}
                     <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                       completed

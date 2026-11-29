@@ -193,6 +193,32 @@ export type Database = {
           delivered_at?: string | null;
         };
       };
+      friend_task_nudges: {
+        Row: {
+          id: string;
+          sender_id: string;
+          recipient_id: string;
+          task_id: string;
+          delivered_count: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          sender_id: string;
+          recipient_id: string;
+          task_id: string;
+          delivered_count?: number;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          sender_id?: string;
+          recipient_id?: string;
+          task_id?: string;
+          delivered_count?: number;
+          created_at?: string;
+        };
+      };
       task_recurrence: {
         Row: {
           id: string;

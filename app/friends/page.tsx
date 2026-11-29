@@ -64,6 +64,8 @@ export default function FriendsPage() {
   const [selectedShareIds, setSelectedShareIds] = useState<string[]>([]);
   const [loadingShares, setLoadingShares] = useState(false);
   const [savingShares, setSavingShares] = useState(false);
+  const [nudgingTaskId, setNudgingTaskId] = useState<string | null>(null);
+  const [recentlyNudgedTaskId, setRecentlyNudgedTaskId] = useState<string | null>(null);
 
   const loadSocialData = async () => {
     const [{ data: friendData, error: friendError }, { data: requestData, error: requestError }] =
@@ -279,6 +281,43 @@ export default function FriendsPage() {
     setShareDialogOpen(false);
   };
 
+  const handleNudgeTask = async (task: SharedTask) => {
+    setNudgingTaskId(task.task_id);
+    const { data } = await supabase.auth.getSession();
+    const accessToken = data.session?.access_token;
+
+    if (!accessToken) {
+      setNudgingTaskId(null);
+      toast.error('Your session expired. Please sign in again.');
+      return;
+    }
+
+    try {
+      const response = await fetch('/api/push/nudge', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ taskId: task.task_id }),
+      });
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || 'The reminder could not be sent.');
+      }
+
+      setRecentlyNudgedTaskId(task.task_id);
+      window.setTimeout(() => {
+        setRecentlyNudgedTaskId((current) => current === task.task_id ? null : current);
+      }, 3000);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'The reminder could not be sent.');
+    } finally {
+      setNudgingTaskId(null);
+    }
+  };
+
   const incomingRequests = requests.filter((request) => request.direction === 'incoming');
   const outgoingRequests = requests.filter((request) => request.direction === 'outgoing');
 
@@ -434,7 +473,14 @@ export default function FriendsPage() {
                         <UserMinus className="mr-2 h-4 w-4" />Remove friend
                       </Button>
                     </div>
-                    <FriendChecklist friend={selectedFriend} tasks={sharedTasks} loading={loadingChecklist} />
+                    <FriendChecklist
+                      friend={selectedFriend}
+                      tasks={sharedTasks}
+                      loading={loadingChecklist}
+                      nudgingTaskId={nudgingTaskId}
+                      recentlyNudgedTaskId={recentlyNudgedTaskId}
+                      onNudgeTask={handleNudgeTask}
+                    />
                   </div>
                 ) : (
                   <div className="space-y-5">
