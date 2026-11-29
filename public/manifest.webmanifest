@@ -1,6 +1,7 @@
 {
   "name": "EOA Media Checklist",
   "short_name": "Checklist",
+  "id": "/",
   "start_url": "/checklist",
   "scope": "/",
   "display": "standalone",

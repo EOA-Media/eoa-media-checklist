@@ -12,14 +12,16 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { CheckSquare, Calendar, Users, User, LogOut, Loader2, ChevronDown } from 'lucide-react';
+import { CheckSquare, Calendar, Users, User, LogOut, Loader2, ChevronDown, Bell } from 'lucide-react';
 import Link from 'next/link';
+import { NotificationSetupDialog } from '@/components/NotificationSetupDialog';
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const [userName, setUserName] = useState('');
   const [loading, setLoading] = useState(true);
+  const [notificationDialogOpen, setNotificationDialogOpen] = useState(false);
 
   useEffect(() => {
     const checkAuth = async () => {
@@ -120,6 +122,14 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         </nav>
 
         <div className="border-t border-slate-800/80 p-3">
+          <Button
+            variant="ghost"
+            onClick={() => setNotificationDialogOpen(true)}
+            className="mb-1 h-10 w-full justify-start gap-3 rounded-xl px-3 text-sm font-medium text-slate-400 hover:bg-white/[0.04] hover:text-slate-100"
+          >
+            <Bell className="h-4 w-4 text-slate-500" />
+            Notifications
+          </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="h-auto w-full justify-start gap-3 rounded-xl px-2.5 py-2.5 text-left hover:bg-white/[0.04]">
@@ -156,21 +166,32 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
               <div className="text-[9px] uppercase tracking-[0.14em] text-slate-500">Checklist</div>
             </div>
           </div>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm" className="h-9 w-9 rounded-full border border-slate-700/70 bg-slate-800/50 p-0">
-                <User className="h-4 w-4 text-slate-300" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="glass-panel border-slate-700/60 bg-[#111a2a] text-white">
-              <DropdownMenuLabel>{userName || 'User'}</DropdownMenuLabel>
-              <DropdownMenuSeparator className="bg-slate-700/60" />
-              <DropdownMenuItem onClick={handleLogout} className="cursor-pointer focus:bg-white/[0.06] focus:text-white">
-                <LogOut className="mr-2 h-4 w-4" />
-                Sign out
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setNotificationDialogOpen(true)}
+              aria-label="Notification settings"
+              className="h-9 w-9 rounded-full border border-slate-700/70 bg-slate-800/50 p-0"
+            >
+              <Bell className="h-4 w-4 text-slate-300" />
+            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="sm" className="h-9 w-9 rounded-full border border-slate-700/70 bg-slate-800/50 p-0">
+                  <User className="h-4 w-4 text-slate-300" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="glass-panel border-slate-700/60 bg-[#111a2a] text-white">
+                <DropdownMenuLabel>{userName || 'User'}</DropdownMenuLabel>
+                <DropdownMenuSeparator className="bg-slate-700/60" />
+                <DropdownMenuItem onClick={handleLogout} className="cursor-pointer focus:bg-white/[0.06] focus:text-white">
+                  <LogOut className="mr-2 h-4 w-4" />
+                  Sign out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </header>
 
         <main className="min-h-0 flex-1 overflow-hidden">{children}</main>
@@ -193,6 +214,11 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           })}
         </div>
       </nav>
+
+      <NotificationSetupDialog
+        open={notificationDialogOpen}
+        onOpenChange={setNotificationDialogOpen}
+      />
     </div>
   );
 }
