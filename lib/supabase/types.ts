@@ -167,6 +167,32 @@ export type Database = {
           delivered_at?: string | null;
         };
       };
+      daily_notification_deliveries: {
+        Row: {
+          id: string;
+          subscription_id: string;
+          notification_type: 'morning_start' | 'daily_tasks_8pm' | 'daily_tasks_10pm';
+          local_date: string;
+          claimed_at: string;
+          delivered_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          subscription_id: string;
+          notification_type: 'morning_start' | 'daily_tasks_8pm' | 'daily_tasks_10pm';
+          local_date: string;
+          claimed_at?: string;
+          delivered_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          subscription_id?: string;
+          notification_type?: 'morning_start' | 'daily_tasks_8pm' | 'daily_tasks_10pm';
+          local_date?: string;
+          claimed_at?: string;
+          delivered_at?: string | null;
+        };
+      };
       task_recurrence: {
         Row: {
           id: string;

@@ -47,8 +47,7 @@ export default async () => {
       category:categories(name),
       recurrence:task_recurrence(pattern, weekly_day)
     `)
-    .in('user_id', userIds)
-    .not('due_time', 'is', null);
+    .in('user_id', userIds);
 
   if (taskError) {
     console.error('Unable to load reminder tasks:', taskError.message);
@@ -126,6 +125,99 @@ export default async () => {
           await supabase.from('push_subscriptions').delete().eq('id', subscription.id);
         } else {
           await supabase.from('task_reminder_deliveries').delete().eq('id', claim.id);
+        }
+        failed += 1;
+      }
+    }
+
+    const incompleteDailyTasks = (tasks || []).filter((task) => {
+      if (task.user_id !== subscription.user_id) return false;
+      const recurrence = relationValue(task.recurrence);
+      if (recurrence?.pattern !== 'daily') return false;
+      if (task.due_date && task.due_date > currentLocal.date) return false;
+      return !wasCompletedForOccurrence(
+        task.completed_at,
+        'daily',
+        currentLocal,
+        timezone
+      );
+    });
+
+    const dailyNotifications = [
+      {
+        type: 'morning_start',
+        time: '10:00',
+        shouldSend: true,
+        title: "Let's get the day started",
+        body: 'Open your checklist and complete some tasks today.',
+        tag: `morning-start-${currentLocal.date}`,
+      },
+      {
+        type: 'daily_tasks_8pm',
+        time: '20:00',
+        shouldSend: incompleteDailyTasks.length > 0,
+        title: 'Daily tasks are waiting',
+        body: dailyTaskMessage(incompleteDailyTasks.length, false),
+        tag: `daily-tasks-8pm-${currentLocal.date}`,
+      },
+      {
+        type: 'daily_tasks_10pm',
+        time: '22:00',
+        shouldSend: incompleteDailyTasks.length > 0,
+        title: 'Finish your daily tasks',
+        body: dailyTaskMessage(incompleteDailyTasks.length, true),
+        tag: `daily-tasks-10pm-${currentLocal.date}`,
+      },
+    ];
+
+    for (const notification of dailyNotifications) {
+      if (!notification.shouldSend) continue;
+      if (!isWithinWindow(currentLocal.date, notification.time, previousLocal, currentLocal)) {
+        continue;
+      }
+
+      const { data: claim, error: claimError } = await supabase
+        .from('daily_notification_deliveries')
+        .insert({
+          subscription_id: subscription.id,
+          notification_type: notification.type,
+          local_date: currentLocal.date,
+        })
+        .select('id')
+        .single();
+
+      if (claimError) {
+        if (claimError.code === '23505') skipped += 1;
+        else console.error('Unable to claim daily notification:', claimError.message);
+        continue;
+      }
+
+      try {
+        await webPush.sendNotification(
+          {
+            endpoint: subscription.endpoint,
+            keys: { p256dh: subscription.p256dh, auth: subscription.auth },
+          },
+          JSON.stringify({
+            title: notification.title,
+            body: notification.body,
+            url: '/checklist',
+            tag: notification.tag,
+          }),
+          { TTL: 300, urgency: 'normal' }
+        );
+
+        await supabase
+          .from('daily_notification_deliveries')
+          .update({ delivered_at: new Date().toISOString() })
+          .eq('id', claim.id);
+        delivered += 1;
+      } catch (error) {
+        const statusCode = error?.statusCode;
+        if (statusCode === 404 || statusCode === 410) {
+          await supabase.from('push_subscriptions').delete().eq('id', subscription.id);
+        } else {
+          await supabase.from('daily_notification_deliveries').delete().eq('id', claim.id);
         }
         failed += 1;
       }
@@ -215,4 +307,12 @@ function displayTime(value) {
   const suffix = hours >= 12 ? 'PM' : 'AM';
   const displayHours = hours % 12 || 12;
   return `${displayHours}:${String(minutes).padStart(2, '0')} ${suffix}`;
+}
+
+function dailyTaskMessage(count, finalReminder) {
+  const noun = count === 1 ? 'daily task' : 'daily tasks';
+  if (finalReminder) {
+    return `Last reminder: ${count} ${noun} still ${count === 1 ? 'needs' : 'need'} to be completed today.`;
+  }
+  return `You still have ${count} ${noun} to complete today.`;
 }

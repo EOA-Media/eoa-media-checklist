@@ -181,7 +181,7 @@ export function NotificationSetupDialog({
           </div>
           <DialogTitle>Checklist notifications</DialogTitle>
           <DialogDescription className="text-slate-400">
-            Tasks with a due date and due time will notify you automatically, even when the app is closed.
+            Get due-time reminders, a 10 AM check-in, and evening reminders when daily tasks remain unfinished.
           </DialogDescription>
         </DialogHeader>
 
