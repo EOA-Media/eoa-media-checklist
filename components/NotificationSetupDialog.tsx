@@ -92,6 +92,8 @@ export function NotificationSetupDialog({
       p256dh: serialized.keys.p256dh,
       auth: serialized.keys.auth,
       user_agent: navigator.userAgent,
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+      notifications_enabled: true,
       updated_at: new Date().toISOString(),
     }, {
       onConflict: 'user_id,endpoint',
@@ -100,6 +102,13 @@ export function NotificationSetupDialog({
     if (error) throw error;
     setDeviceRegistered(true);
   };
+
+  useEffect(() => {
+    if (!serviceWorkerReady || permission !== 'granted') return;
+    registerDevice().catch(() => {
+      setDeviceRegistered(false);
+    });
+  }, [serviceWorkerReady, permission]);
 
   const sendServerTest = async () => {
     const supabase = createClient();
@@ -172,7 +181,7 @@ export function NotificationSetupDialog({
           </div>
           <DialogTitle>Checklist notifications</DialogTitle>
           <DialogDescription className="text-slate-400">
-            Enable notifications on this device now. Task reminder scheduling will be connected in the next step.
+            Tasks with a due date and due time will notify you automatically, even when the app is closed.
           </DialogDescription>
         </DialogHeader>
 

@@ -108,6 +108,8 @@ export type Database = {
           p256dh: string;
           auth: string;
           user_agent: string | null;
+          timezone: string;
+          notifications_enabled: boolean;
           created_at: string;
           updated_at: string;
         };
@@ -118,6 +120,8 @@ export type Database = {
           p256dh: string;
           auth: string;
           user_agent?: string | null;
+          timezone?: string;
+          notifications_enabled?: boolean;
           created_at?: string;
           updated_at?: string;
         };
@@ -128,8 +132,39 @@ export type Database = {
           p256dh?: string;
           auth?: string;
           user_agent?: string | null;
+          timezone?: string;
+          notifications_enabled?: boolean;
           created_at?: string;
           updated_at?: string;
+        };
+      };
+      task_reminder_deliveries: {
+        Row: {
+          id: string;
+          task_id: string;
+          subscription_id: string;
+          reminder_date: string;
+          reminder_time: string;
+          claimed_at: string;
+          delivered_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          task_id: string;
+          subscription_id: string;
+          reminder_date: string;
+          reminder_time: string;
+          claimed_at?: string;
+          delivered_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          task_id?: string;
+          subscription_id?: string;
+          reminder_date?: string;
+          reminder_time?: string;
+          claimed_at?: string;
+          delivered_at?: string | null;
         };
       };
       task_recurrence: {
