@@ -2,6 +2,9 @@ import { createClient } from '@supabase/supabase-js';
 import webPush from 'web-push';
 
 const LOOKBACK_MINUTES = 10;
+const TASK_REMINDER_TTL_SECONDS = 60 * 60;
+const MORNING_NOTIFICATION_TTL_SECONDS = 12 * 60 * 60;
+const EVENING_NOTIFICATION_TTL_SECONDS = 2 * 60 * 60;
 
 export default async () => {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -111,7 +114,7 @@ export default async () => {
             keys: { p256dh: subscription.p256dh, auth: subscription.auth },
           },
           payload,
-          { TTL: 300, urgency: 'normal' }
+          { TTL: TASK_REMINDER_TTL_SECONDS, urgency: 'normal' }
         );
 
         await supabase
@@ -151,6 +154,7 @@ export default async () => {
         title: "Let's get the day started",
         body: 'Open your checklist and complete some tasks today.',
         tag: `morning-start-${currentLocal.date}`,
+        ttl: MORNING_NOTIFICATION_TTL_SECONDS,
       },
       {
         type: 'daily_tasks_8pm',
@@ -159,6 +163,7 @@ export default async () => {
         title: 'Daily tasks are waiting',
         body: dailyTaskMessage(incompleteDailyTasks.length, false),
         tag: `daily-tasks-8pm-${currentLocal.date}`,
+        ttl: EVENING_NOTIFICATION_TTL_SECONDS,
       },
       {
         type: 'daily_tasks_10pm',
@@ -167,6 +172,7 @@ export default async () => {
         title: 'Finish your daily tasks',
         body: dailyTaskMessage(incompleteDailyTasks.length, true),
         tag: `daily-tasks-10pm-${currentLocal.date}`,
+        ttl: EVENING_NOTIFICATION_TTL_SECONDS,
       },
     ];
 
@@ -204,7 +210,7 @@ export default async () => {
             url: '/checklist',
             tag: notification.tag,
           }),
-          { TTL: 300, urgency: 'normal' }
+          { TTL: notification.ttl, urgency: 'normal' }
         );
 
         await supabase
